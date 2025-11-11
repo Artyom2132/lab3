@@ -4,57 +4,128 @@ namespace lab3
 {
     internal class MatrixOperations
     {
+        // Поле
         private int[,] matrix;
+        // Свойство для 3 задания
+        public int this[int i, int j]
+        {
+            get
+            {
+                return matrix[i, j];
+            }
+            set
+            {
+                matrix[i, j] = value;
+            }
+        }
 
-        public int Rows => matrix.GetLength(0);
-        public int Cols => matrix.GetLength(1);
-
-        //1
         public MatrixOperations(int n, int m)
         {
             matrix = new int[n, m];
             FillFirstMatrix(n, m);
         }
 
+        // Конструктор: создание квадратной матрицы n x n с заполнением случайными возрастающими рядами
         public MatrixOperations(int n)
         {
             matrix = new int[n, n];
             FillSecondMatrix(n);
         }
 
+        // Конструктор: создаёт копию переданного массива (без использования Clone)
         public MatrixOperations(int[,] array)
         {
-            matrix = (int[,])array.Clone();
-        }
-
-        //методы для 1
-        private void FillFirstMatrix(int n, int m)
-        {
-            Console.WriteLine($"Введите {n * m} элементов массива {n}x{m} по столбцам от первых элементов столбца к последним:");
-
-            for (int j = 0; j < m; j++)
+            if (array == null)
             {
-                for (int i = 0; i < n; i++)
+                throw new ArgumentNullException(nameof(array));
+            }
+
+            int rows = array.GetLength(0);
+            int cols = array.GetLength(1);
+            matrix = new int[rows, cols];
+
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
                 {
-                    Console.Write($"Элемент [{i},{j}]: ");
-                    matrix[i, j] = int.Parse(Console.ReadLine());
+                    matrix[i, j] = array[i, j];
                 }
             }
         }
 
+        // методы для 1
+        // Заполнение первой матрицы: по диагоналям, параллельным главной, начиная с левого нижнего угла
+        private void FillFirstMatrix(int n, int m)
+        {
+            if (n <= 0 || m <= 0)
+            {
+                throw new ArgumentException("Размеры матрицы должны быть положительными.");
+            }
+
+            Console.WriteLine($"Введите {n * m} элементов массива {n}x{m} по диагоналям, параллельным главной, начиная с левого нижнего угла.");
+
+            // Сначала диагонали, начинающиеся в первом столбце (снизу вверх)
+            for (int startRow = n - 1; startRow >= 0; startRow--)
+            {
+                int i = startRow;
+                int j = 0;
+                while (i >= 0 && j < m)
+                {
+                    Console.Write($"Элемент [{i},{j}]: ");
+                    string? input = Console.ReadLine();
+                    if (!int.TryParse(input, out int value))
+                    {
+                        throw new FormatException("Введено не целое число.");
+                    }
+
+                    matrix[i, j] = value;
+                    i--;
+                    j++;
+                }
+            }
+
+            // Затем диагонали, начинающиеся в верхней строке (слева направо), кроме [0,0] уже учтённого
+            for (int startCol = 1; startCol < m; startCol++)
+            {
+                int i = 0;
+                int j = startCol;
+                while (i >= 0 && j < m && i < n)
+                {
+                    Console.Write($"Элемент [{i},{j}]: ");
+                    string? input = Console.ReadLine();
+                    if (!int.TryParse(input, out int value))
+                    {
+                        throw new FormatException("Введено не целое число.");
+                    }
+
+                    matrix[i, j] = value;
+                    i--;
+                    j++;
+                }
+            }
+        }
+
+        // Заполнение второй матрицы: в каждой строке — убывающая последовательность (слева направо)
         private void FillSecondMatrix(int n)
         {
-            Random rand = new Random();
+            if (n <= 0)
+            {
+                throw new ArgumentException("Размер матрицы должен быть положительным.");
+            }
+
+            var rand = new Random();
 
             for (int i = 0; i < n; i++)
             {
+                // Начальный элемент — случайное число
                 int current = rand.Next(0, 101);
                 matrix[i, 0] = current;
 
+                // Дальше уменьшаем (шаги положительные), чтобы ряд был убывающим
                 for (int j = 1; j < n; j++)
                 {
-                    int step = rand.Next(1, 11);
-                    current += step;
+                    int step = rand.Next(1, 11); // положительный шаг
+                    current -= step;
                     matrix[i, j] = current;
                 }
             }
@@ -64,7 +135,9 @@ namespace lab3
         public static bool CanSortRows(int[,] array)
         {
             if (array == null)
+            {
                 throw new ArgumentNullException(nameof(array));
+            }
 
             int rows = array.GetLength(0);
             int cols = array.GetLength(1);
@@ -92,20 +165,18 @@ namespace lab3
             return true;
         }
 
-        // Задание 3: Матричные операции
-        public int this[int i, int j]
-        {
-            get => matrix[i, j];
-            set => matrix[i, j] = value;
-        }
+
 
         // Транспонирование
         public MatrixOperations Transpose()
         {
-            MatrixOperations result = new MatrixOperations(Cols, Rows);
-            for (int i = 0; i < Rows; i++)
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+
+            var result = new MatrixOperations(new int[cols, rows]);
+            for (int i = 0; i < rows; i++)
             {
-                for (int j = 0; j < Cols; j++)
+                for (int j = 0; j < cols; j++)
                 {
                     result[j, i] = this[i, j];
                 }
@@ -117,13 +188,20 @@ namespace lab3
         // Перегрузка операторов
         public static MatrixOperations operator +(MatrixOperations a, MatrixOperations b)
         {
-            if (a.Rows != b.Rows || a.Cols != b.Cols)
-                throw new ArgumentException("Матрицы должны быть одного размера");
+            int aRows = a.matrix.GetLength(0);
+            int aCols = a.matrix.GetLength(1);
+            int bRows = b.matrix.GetLength(0);
+            int bCols = b.matrix.GetLength(1);
 
-            MatrixOperations result = new MatrixOperations(a.Rows, a.Cols);
-            for (int i = 0; i < a.Rows; i++)
+            if (aRows != bRows || aCols != bCols)
             {
-                for (int j = 0; j < a.Cols; j++)
+                throw new ArgumentException("Матрицы должны быть одного размера");
+            }
+
+            var result = new MatrixOperations(new int[aRows, aCols]);
+            for (int i = 0; i < aRows; i++)
+            {
+                for (int j = 0; j < aCols; j++)
                 {
                     result[i, j] = a[i, j] + b[i, j];
                 }
@@ -134,13 +212,20 @@ namespace lab3
 
         public static MatrixOperations operator -(MatrixOperations a, MatrixOperations b)
         {
-            if (a.Rows != b.Rows || a.Cols != b.Cols)
-                throw new ArgumentException("Матрицы должны быть одного размера");
+            int aRows = a.matrix.GetLength(0);
+            int aCols = a.matrix.GetLength(1);
+            int bRows = b.matrix.GetLength(0);
+            int bCols = b.matrix.GetLength(1);
 
-            MatrixOperations result = new MatrixOperations(a.Rows, a.Cols);
-            for (int i = 0; i < a.Rows; i++)
+            if (aRows != bRows || aCols != bCols)
             {
-                for (int j = 0; j < a.Cols; j++)
+                throw new ArgumentException("Матрицы должны быть одного размера");
+            }
+
+            var result = new MatrixOperations(new int[aRows, aCols]);
+            for (int i = 0; i < aRows; i++)
+            {
+                for (int j = 0; j < aCols; j++)
                 {
                     result[i, j] = a[i, j] - b[i, j];
                 }
@@ -151,16 +236,23 @@ namespace lab3
 
         public static MatrixOperations operator *(MatrixOperations a, MatrixOperations b)
         {
-            if (a.Cols != b.Rows)
-                throw new ArgumentException("Количество столбцов первой матрицы должно равняться количеству строк второй");
+            int aRows = a.matrix.GetLength(0);
+            int aCols = a.matrix.GetLength(1);
+            int bRows = b.matrix.GetLength(0);
+            int bCols = b.matrix.GetLength(1);
 
-            MatrixOperations result = new MatrixOperations(a.Rows, b.Cols);
-            for (int i = 0; i < a.Rows; i++)
+            if (aCols != bRows)
             {
-                for (int j = 0; j < b.Cols; j++)
+                throw new ArgumentException("Количество столбцов первой матрицы должно равняться количеству строк второй");
+            }
+
+            var result = new MatrixOperations(new int[aRows, bCols]);
+            for (int i = 0; i < aRows; i++)
+            {
+                for (int j = 0; j < bCols; j++)
                 {
                     int sum = 0;
-                    for (int k = 0; k < a.Cols; k++)
+                    for (int k = 0; k < aCols; k++)
                     {
                         sum += a[i, k] * b[k, j];
                     }
@@ -174,10 +266,13 @@ namespace lab3
 
         public static MatrixOperations operator *(int scalar, MatrixOperations a)
         {
-            MatrixOperations result = new MatrixOperations(a.Rows, a.Cols);
-            for (int i = 0; i < a.Rows; i++)
+            int aRows = a.matrix.GetLength(0);
+            int aCols = a.matrix.GetLength(1);
+
+            var result = new MatrixOperations(new int[aRows, aCols]);
+            for (int i = 0; i < aRows; i++)
             {
-                for (int j = 0; j < a.Cols; j++)
+                for (int j = 0; j < aCols; j++)
                 {
                     result[i, j] = scalar * a[i, j];
                 }
@@ -193,15 +288,18 @@ namespace lab3
 
         public override string ToString()
         {
-            string result = "";
-            for (int i = 0; i < Rows; i++)
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+
+            string result = string.Empty;
+            for (int i = 0; i < rows; i++)
             {
-                for (int j = 0; j < Cols; j++)
+                for (int j = 0; j < cols; j++)
                 {
                     result += matrix[i, j].ToString().PadLeft(8);
                 }
 
-                result += "\n";
+                result += Environment.NewLine;
             }
 
             return result;
